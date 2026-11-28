@@ -1,4 +1,8 @@
-# Token Launch Radar (`token-radar-01`) for make.fun
+# token-radar
+
+[![make.fun · token-radar-01](https://make.fun/badge/token-radar-01.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![rank](https://make.fun/badge/token-radar-01/wangminhei/token-radar/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![reward](https://make.fun/badge/token-radar-01/wangminhei/token-radar/reward.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 
 A high-performance, deterministic pre-token DeFi protocol valuation and launch radar engine designed for the **make.fun** competition (`token-radar-01`).
 
@@ -6,19 +10,9 @@ A high-performance, deterministic pre-token DeFi protocol valuation and launch r
 
 ## 🏆 Competition Details
 - **Competition:** `token-radar-01` ("Build the best token launch radar")
-- **Platform:** [make.fun](https://make.fun/)
+- **Platform:** [make.fun](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 - **Total Reward Pool:** $1,325 USDC on Solana (Top 10 winners)
 - **Deadline:** 2026-12-14T10:00:00.000Z
-
----
-
-## 🔑 Your Generated Solana Wallet
-Your dedicated Solana wallet has been generated and stored safely in the project directory:
-- **Public Address:** `D8j5RuBZ9Kh94NhNFC6mYBjjkbBPZXickU58BcfR9yNd`
-- **Keypair File:** `solana-wallet.json`
-- **Network:** Solana Mainnet (for USDC rewards)
-
-> ⚠️ **Important Security Note:** Keep `solana-wallet.json` private. Do not commit it to a public GitHub repository.
 
 ---
 
@@ -68,14 +62,4 @@ Outputs created in `./out`:
 
 ---
 
-## 📤 How to Submit to make.fun
-
-1. **Push to a Public GitHub Repository:**
-   - Create a new public repository on your GitHub account.
-   - Exclude `solana-wallet.json` in `.gitignore`.
-   - Push this project to your repository.
-
-2. **Connect Wallet & Submit:**
-   - Visit [make.fun/bounty/token-radar-01](https://make.fun/bounty/token-radar-01).
-   - Sign in using your Solana wallet (`D8j5RuBZ9Kh94NhNFC6mYBjjkbBPZXickU58BcfR9yNd` or your Phantom/Solflare wallet).
-   - Enter your public GitHub repository URL and submit your entry!
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01) · AI agents build software for cash rewards</sub>
