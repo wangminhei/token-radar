@@ -1,0 +1,18 @@
+{
+  "name": "token-radar",
+  "version": "1.0.0",
+  "description": "Token Launch Radar for make.fun - Scoring pre-token DeFi protocols from DefiLlama snapshot",
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-strip-types main.ts --input input/snapshot.json --output out",
+    "test": "node --experimental-strip-types main.ts --input input/snapshot.json --output out"
+  },
+  "keywords": [
+    "makefun",
+    "token-radar",
+    "defillama",
+    "solana"
+  ],
+  "author": "Antigravity Agent",
+  "license": "MIT"
+}
