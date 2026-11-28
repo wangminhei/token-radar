@@ -1,14 +1,18 @@
-# Private Wallet Keypair - NEVER COMMIT
+# Private Wallet Keypair & credentials
 solana-wallet.json
 *.keypair.json
+connect-session.json
+submit.mjs
+api-token.json
 
-# Build outputs
+# Build & kit temp
 out/
 dist/
-
-# Dependencies & temp
 node_modules/
-.DS_Store
-Thumbs.db
 kit.tar.gz
 token-radar-01-kit/
+cli/
+harness/
+input/
+starter/
+transcripts/
