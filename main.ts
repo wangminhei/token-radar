@@ -98,6 +98,6 @@ const dossierJson = buildDossier(outputLocation, {
 fs.writeFileSync(path.join(outputLocation, 'dossier.json'), dossierJson);
 
 process.stdout.write(
-  `[TokenRadar v4.6] Evaluated ${dataset.protocols.length} protocols (${dataset.watchlist.length} watchlist, ${board.length} ranked).\n` +
-  `[TokenRadar v4.6] Artifacts emitted to ${outputLocation}\n`
+  `[TokenRadar v4.7] Evaluated ${dataset.protocols.length} protocols (${dataset.watchlist.length} watchlist, ${board.length} ranked).\n` +
+  `[TokenRadar v4.7] Artifacts emitted to ${outputLocation}\n`
 );

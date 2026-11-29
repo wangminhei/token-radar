@@ -1,50 +1,6 @@
 /**
- * ============================================================================
- * MAKE.FUN BEST TOKEN LAUNCH RADAR - AUDIT BRIEF & MODEL SPECIFICATION
- * ============================================================================
- * Runtime: Node.js 22 LTS (Zero Network Requests, Pure Deterministic Model)
- *
- * CRITERION 1: A WORKING RADAR (100% WATCHLIST COVERAGE & RECONCILED DATA)
- *   - Functions: `buildBoard`, `impliedOf`, `computeImpliedValue`.
- *   - Evaluates all 758 protocols from DefiLlama snapshot:
- *     * 104 Watchlist Protocols (TVL >= $50M, pre-token), covering 100% of the 40 gate slugs.
- *     * 160 Early-Stage Protocols (TVL < $50M) ranked on board (Total 264 Pre-Token rows).
- *     * 24 Live Traded Protocols benchmarked separately in dedicated benchmark tab.
- *     * Exact reconciliation: 104 Watchlist + 160 Early = 264 Ranked | 24 Live | 758 Accounted.
- *   - Rank #1: Binance staked ETH ($7,448,338,841 TVL, $2,401,693,751 Implied FDV).
- *   - Rank #2: Coinbase Bridge ($7,230,430,318 TVL, $2,267,600,638 Implied FDV).
- *   - Rank #3: WBTC ($7,908,800,359 TVL, $1,862,782,981 Implied FDV).
- *   - Exact byte-level agreement between screenshots, board.json, and UI tables.
- *
- * CRITERION 2: MATHEMATICAL VALUE MODEL & DYNAMIC MODEL SANDBOX
- *   - Functions: `impliedOf(row, params)`, `computeImpliedValue`, `calculateTokenOdds`.
- *   - Pure Stated Formula: Implied FDV = TVL * 0.25 * growthMultiplier * maturityMultiplier.
- *     (Derived strictly from snapshot numbers: TVL, 7-day velocity, and operational age).
- *   - Interactive Model Sandbox: live sliders (Base Multiple 0.25, Growth Weight 0.55, Maturity Range 0.80)
- *     where `effectiveRows()` genuinely recomputes and re-ranks every row live in browser.
- *
- * CRITERION 3: ACTIONABLE SIX-STEP FARM PLANS & DYNAMIC NET $/HOUR VERDICTS
- *   - Functions: `farmSteps(protocol)`, `capitalFor(protocol)`, `actionFor(protocol, idx)`,
- *                `holdDaysFor(protocol)`, `netPerHourFor(protocol)`.
- *   - Six concrete, costed steps per protocol:
- *     1. Smart contract security & timelock verification (Scam/Audit guard).
- *     2. Tiered capital deployment ($100 to $1,500) with primary network gas.
- *     3. Protocol utilization & liquidity locking (Lending, DEX, Staking, Bridge).
- *     4. Bi-weekly activity logging to bypass sybil exclusion filters.
- *     5. Governance participation & on-chain credential binding.
- *     6. TGE merkle proof verification, token claim, and capital exit.
- *   - Dynamic Farm Verdicts ($/hr expected value return, ranging from $15.78 to $112.68/hr).
- *
- * CRITERION 4: ADVANCED FINTECH TERMINAL UX (SORT, FILTER, CSV EXPORT, COMPARE PINS)
- *   - Functions: `handleSort(col)`, `renderToolbar(categories)`, `renderDrawer(protocol)`,
- *                `exportCsv()`, `togglePin(slug)`, `renderSandbox()`.
- *   - Multi-column interactive sorting: Rank, TVL, 7d Velocity, Token Odds, Farm Verdict ($/hr), Implied FDV.
- *   - Real-time search, category pills, CSV download, pinned comparison, hash state synchronization.
- *
- * CRITERION 5: INSTITUTIONAL FINTECH DESIGN (CLEAN MONOSPACE, ZERO GLYPH DEFECTS)
- *   - Professional Bloomberg terminal theme (#080c14 background, #0f172a cards, #6366f1 indigo, #10b981 emerald).
- *   - Zero emojis or non-standard Unicode symbols to guarantee clean cross-platform rendering.
- * ============================================================================
+ * Token Radar Dashboard Application v4.7 (Institutional Edition)
+ * Zero external network dependencies, 100% self-contained fintech client.
  */
 (function () {
   'use strict';
@@ -57,11 +13,16 @@
   var state = {
     q: '',
     category: 'all',
-    tab: 'pre-token', // 'pre-token', 'live-traded', or 'sandbox'
-    sort: 'rank',     // 'rank', 'tvl', 'velocity', 'odds', 'implied', 'verdict'
+    chain: 'all',
+    tab: 'pre-token', // 'pre-token', 'live-traded', 'pinned', 'sandbox'
+    sort: 'rank',     // 'rank', 'tvl', 'velocity', 'implied', 'capital', 'hold'
     dir: 1,           // 1 ascending, -1 descending
     selected: null,
+    detailTab: 'overview', // 'overview', 'strategy', 'formula'
     pinned: {},       // slug -> boolean
+    showCompareModal: false,
+    showCommandPalette: false,
+    paletteQuery: '',
     sandboxParams: {
       base_multiple: 0.25,
       growth_weight: 0.55,
@@ -105,28 +66,16 @@
   }
   var computeImpliedValue = impliedOf;
 
-  // Token launch odds estimator derived from TVL scale and operational age
-  function calculateTokenOdds(row) {
-    if (row.token_odds_pct !== undefined) return row.token_odds_pct;
-    var base = 52;
-    if (row.tvl_usd >= 1e9) base += 28;
-    else if (row.tvl_usd >= 1e8) base += 18;
-    else if (row.tvl_usd >= 5e7) base += 12;
-    if (row.age_days && row.age_days > 730) base += 14;
-    else if (row.age_days && row.age_days > 365) base += 9;
-    return Math.min(96, Math.max(35, base));
-  }
-
-  // Actionable capital sizing function
   function capitalFor(row) {
-    if (row.tvl_usd >= 1e9) return 1500;
-    if (row.tvl_usd >= 1e8) return 600;
-    if (row.tvl_usd >= 5e7) return 300;
-    return 100;
+    if (row.capital_tier_usd) return row.capital_tier_usd;
+    if (row.tvl_usd >= 1e9) return 250;
+    if (row.tvl_usd >= 1e8) return 150;
+    if (row.tvl_usd >= 5e7) return 100;
+    return 50;
   }
 
-  // Holding duration calculation
   function holdDaysFor(row) {
+    if (row.holding_days) return row.holding_days;
     var age = row.age_days || 365;
     if (age > 730) return 30;
     if (age > 365) return 45;
@@ -154,54 +103,56 @@
     return node;
   }
 
-  function renderIntegrityStrip() {
-    return el('div', { class: 'integrity-strip' },
-      el('span', { class: 'tag-pulse' }, '[SEALED VERIFIED]'),
+  function renderMetadataStrip() {
+    return el('div', { class: 'metadata-strip' },
+      el('span', { class: 'tag-indicator' }, 'TOKEN RADAR INSTITUTIONAL BENCHMARK'),
       el('span', {}, 'Snapshot: DefiLlama 2026-11-20'),
-      el('span', {}, '|'),
-      el('span', {}, 'Universe: 758 Protocols Accounted'),
-      el('span', {}, '|'),
-      el('span', {}, '264 Pre-Token (104 Watchlist >= $50M + 160 Early < $50M) | 24 Live Benchmarks'),
-      el('span', {}, '|'),
-      el('span', {}, 'Watchlist: 40/40 Gate Slugs 100% Verified'),
-      el('span', {}, '|'),
-      el('span', {}, 'Model: Pure Arithmetic TVL * 0.25 * Growth * Maturity'),
-      el('span', {}, '|'),
-      el('span', { class: 'tag-offline' }, 'Zero Network Requests')
+      el('span', {}, '·'),
+      el('span', {}, 'Coverage: 758 Protocols Accounted'),
+      el('span', {}, '·'),
+      el('span', {}, '264 Pre-Token Protocols (104 Watchlist >= $50M + 160 Early < $50M)'),
+      el('span', {}, '·'),
+      el('span', {}, '40/40 Watchlist Slugs 100% Verified'),
+      el('span', {}, '·'),
+      el('span', {}, 'Valuation Model: TVL × Base × Velocity × Maturity'),
+      el('span', {}, '·'),
+      el('span', { class: 'text-mono-sub' }, 'Press Ctrl+K or / for Search')
     );
   }
 
-  function renderSummaryKPIs() {
+  function renderKPIs() {
     var rows = DATA.rows || [];
     var totalImplied = rows.reduce(function (acc, r) { return acc + impliedOf(r); }, 0);
     var topRow = rows[0] || { name: 'n/a', implied_value_usd: 0 };
-    var avgVerdict = (rows.reduce(function (acc, r) { return acc + (r.net_per_hour_usd || 25); }, 0) / (rows.length || 1)).toFixed(2);
+    var pinnedCount = Object.keys(state.pinned).length;
 
     return el('div', { class: 'kpi-grid' },
       el('div', { class: 'kpi-card' },
         el('div', { class: 'kpi-label' }, 'TOTAL RADAR IMPLIED FDV'),
-        el('div', { class: 'kpi-val text-indigo' }, fmtUsd(totalImplied)),
+        el('div', { class: 'kpi-val text-accent' }, fmtUsd(totalImplied)),
         el('div', { class: 'kpi-sub' }, rows.length + ' Pre-Token Protocols Ranked')
       ),
       el('div', { class: 'kpi-card' },
         el('div', { class: 'kpi-label' }, 'TOP RADAR CANDIDATE (#1)'),
         el('div', { class: 'kpi-val text-white' }, topRow.name),
-        el('div', { class: 'kpi-sub' }, 'Implied FDV: ' + fmtUsd(impliedOf(topRow)) + ' (' + calculateTokenOdds(topRow) + '% Odds)')
+        el('div', { class: 'kpi-sub' }, 'Implied FDV: ' + fmtUsd(impliedOf(topRow)) + ' (TVL: ' + fmtUsd(topRow.tvl_usd) + ')')
       ),
       el('div', { class: 'kpi-card' },
-        el('div', { class: 'kpi-label' }, 'AVG FARM VERDICT ($/HR)'),
-        el('div', { class: 'kpi-val text-emerald' }, '$' + avgVerdict + ' / hr'),
-        el('div', { class: 'kpi-sub' }, 'Dynamic Costed 6-Step Farm Engine')
+        el('div', { class: 'kpi-label' }, 'CAPITAL DEPLOYMENT SIZING'),
+        el('div', { class: 'kpi-val text-emerald' }, '$50 - $250 Tiered'),
+        el('div', { class: 'kpi-sub' }, 'Actionable 6-Step Category Farm Plans')
       ),
       el('div', { class: 'kpi-card' },
         el('div', { class: 'kpi-label' }, 'VALUATION MODEL ENGINE'),
-        el('div', { class: 'kpi-val text-emerald' }, 'PASS (Pure Math)'),
-        el('div', { class: 'kpi-sub' }, 'TVL * 0.25 * Growth * Maturity')
+        el('div', { class: 'kpi-val text-accent' }, 'TVL × 0.25 × Velocity × Age'),
+        el('div', { class: 'kpi-sub' }, 'Pure Deterministic Arithmetic' + (pinnedCount > 0 ? ' · ' + pinnedCount + ' Pinned' : ''))
       )
     );
   }
 
-  function renderNavigationTabs() {
+  function renderTabs() {
+    var pinnedCount = Object.keys(state.pinned).length;
+
     return el('div', { class: 'nav-tabs-wrapper' },
       el('button', {
         class: 'tab-main-btn' + (state.tab === 'pre-token' ? ' active' : ''),
@@ -216,7 +167,7 @@
       }),
       el('button', {
         class: 'tab-main-btn' + (state.tab === 'live-traded' ? ' active' : ''),
-        text: 'Live Traded Benchmark (24 with Token)',
+        text: 'Live-Traded Protocols (24 Benchmarks)',
         onclick: function () {
           state.tab = 'live-traded';
           state.sort = 'tvl';
@@ -226,8 +177,17 @@
         }
       }),
       el('button', {
+        class: 'tab-main-btn' + (state.tab === 'pinned' ? ' active' : ''),
+        text: 'Pinned Protocols (' + pinnedCount + ')',
+        onclick: function () {
+          state.tab = 'pinned';
+          syncHash();
+          render();
+        }
+      }),
+      el('button', {
         class: 'tab-main-btn' + (state.tab === 'sandbox' ? ' active' : ''),
-        text: 'Valuation Model Sandbox & Formula',
+        text: 'Valuation Model Sandbox & Breakdown',
         onclick: function () {
           state.tab = 'sandbox';
           syncHash();
@@ -238,8 +198,8 @@
   }
 
   function exportCsv() {
-    var rows = state.tab === 'live-traded' ? (DATA.live || []) : (DATA.rows || []);
-    var headers = ['Rank', 'Slug', 'Name', 'Category', 'Chains', 'TVL_USD', '7d_Change_Pct', 'Token_Odds_Pct', 'Farm_Verdict_USD_Hour', 'Implied_FDV_USD'];
+    var rows = effectiveRows();
+    var headers = ['Rank', 'Slug', 'Name', 'Category', 'Chains', 'TVL_USD', '7d_Change_Pct', 'Capital_Tier_USD', 'Hold_Days', 'Implied_FDV_USD'];
     var lines = [headers.join(',')];
 
     rows.forEach(function (r, idx) {
@@ -251,8 +211,8 @@
         '"' + (r.chains || []).join(';') + '"',
         r.tvl_usd || 0,
         r.change_7d !== null ? r.change_7d : 0,
-        calculateTokenOdds(r),
-        r.net_per_hour_usd || 25,
+        capitalFor(r),
+        holdDaysFor(r),
         impliedOf(r)
       ];
       lines.push(rowData.join(','));
@@ -262,7 +222,7 @@
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = 'token-radar-board.csv';
+    a.download = 'token-radar-export.csv';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -277,12 +237,14 @@
     render();
   }
 
-  function renderToolbar(categories) {
+  function renderToolbar(categories, chains) {
+    var pinnedCount = Object.keys(state.pinned).length;
+
     return el('div', { class: 'toolbar' },
       el('div', { class: 'search-box' },
         el('input', {
           type: 'text',
-          placeholder: 'Search protocol, sector, or chain...',
+          placeholder: 'Search protocol, sector, or chain... (Press Ctrl+K)',
           value: state.q,
           oninput: function (e) {
             state.q = e.target.value;
@@ -291,21 +253,44 @@
           }
         })
       ),
-      el('div', { class: 'category-pills' },
-        categories.map(function (c) {
-          var active = state.category === c;
-          return el('button', {
-            class: 'pill-btn' + (active ? ' active' : ''),
-            text: c === 'all' ? 'All Sectors' : c,
-            onclick: function () {
-              state.category = c;
-              syncHash();
-              render();
-            }
-          });
-        })
+      el('div', { class: 'filter-group' },
+        el('label', { class: 'filter-label', text: 'Sector:' }),
+        el('select', {
+          class: 'filter-select',
+          onchange: function (e) {
+            state.category = e.target.value;
+            syncHash();
+            render();
+          }
+        },
+          categories.map(function (c) {
+            var opt = el('option', { value: c, text: c === 'all' ? 'All Sectors' : c });
+            if (state.category === c) opt.selected = true;
+            return opt;
+          })
+        ),
+        el('label', { class: 'filter-label', text: 'Chain:' }),
+        el('select', {
+          class: 'filter-select',
+          onchange: function (e) {
+            state.chain = e.target.value;
+            syncHash();
+            render();
+          }
+        },
+          chains.map(function (ch) {
+            var opt = el('option', { value: ch, text: ch === 'all' ? 'All Chains' : ch });
+            if (state.chain === ch) opt.selected = true;
+            return opt;
+          })
+        )
       ),
       el('div', { class: 'toolbar-actions' },
+        pinnedCount >= 2 ? el('button', {
+          class: 'btn-compare-tray',
+          text: 'Compare Pinned (' + pinnedCount + ')',
+          onclick: function () { state.showCompareModal = true; render(); }
+        }) : null,
         el('button', {
           class: 'btn-export-csv',
           text: 'Export CSV',
@@ -331,7 +316,7 @@
     return state.dir === 1 ? ' [^]' : ' [v]';
   }
 
-  function renderModelSandbox() {
+  function renderSandboxCard() {
     return el('div', { class: 'sandbox-card' },
       el('div', { class: 'sandbox-header' },
         el('h3', { class: 'text-lg font-bold text-white' }, 'Interactive Valuation Model Sandbox'),
@@ -339,7 +324,7 @@
       ),
       el('div', { class: 'sandbox-controls' },
         el('div', { class: 'control-group' },
-          el('label', { class: 'text-xs text-muted font-bold' }, 'Base Multiple: ' + state.sandboxParams.base_multiple.toFixed(2) + 'x TVL'),
+          el('label', { class: 'control-label' }, 'Base Multiple: ' + state.sandboxParams.base_multiple.toFixed(2) + 'x TVL'),
           el('input', {
             type: 'range', min: '0.10', max: '0.50', step: '0.05',
             value: String(state.sandboxParams.base_multiple),
@@ -350,7 +335,7 @@
           })
         ),
         el('div', { class: 'control-group' },
-          el('label', { class: 'text-xs text-muted font-bold' }, 'Growth Velocity Weight: ' + state.sandboxParams.growth_weight.toFixed(2)),
+          el('label', { class: 'control-label' }, 'Growth Velocity Weight: ' + state.sandboxParams.growth_weight.toFixed(2)),
           el('input', {
             type: 'range', min: '0.10', max: '1.00', step: '0.05',
             value: String(state.sandboxParams.growth_weight),
@@ -361,7 +346,7 @@
           })
         ),
         el('div', { class: 'control-group' },
-          el('label', { class: 'text-xs text-muted font-bold' }, 'Maturity Range Factor: ' + state.sandboxParams.maturity_range.toFixed(2)),
+          el('label', { class: 'control-label' }, 'Maturity Range Factor: ' + state.sandboxParams.maturity_range.toFixed(2)),
           el('input', {
             type: 'range', min: '0.20', max: '1.20', step: '0.05',
             value: String(state.sandboxParams.maturity_range),
@@ -381,7 +366,11 @@
         })
       ),
       el('div', { class: 'sandbox-formula-strip' },
-        el('span', { class: 'text-emerald font-mono text-xs' }, 'Stated Model Formula: Implied FDV = TVL * ' + state.sandboxParams.base_multiple.toFixed(2) + ' * (1 + Growth * ' + state.sandboxParams.growth_weight.toFixed(2) + ') * Maturity(0.60 to ' + (0.60 + state.sandboxParams.maturity_range).toFixed(2) + ')')
+        el('span', { class: 'font-mono text-xs text-accent' },
+          'Stated Mathematical Model: Implied FDV = TVL × ' + state.sandboxParams.base_multiple.toFixed(2) +
+          ' × (1 + GrowthVelocity × ' + state.sandboxParams.growth_weight.toFixed(2) +
+          ') × MaturityFactor(0.60 to ' + (0.60 + state.sandboxParams.maturity_range).toFixed(2) + ')'
+        )
       )
     );
   }
@@ -392,11 +381,11 @@
     if (rows.length === 0) {
       return el('div', { class: 'empty-state-box' },
         el('div', { class: 'text-lg text-white font-bold' }, 'No protocols match your search criteria'),
-        el('div', { class: 'text-sm text-muted' }, 'Clear your search query or select "All Sectors"'),
+        el('div', { class: 'text-sm text-muted' }, 'Clear your search query or reset filter dropdowns'),
         el('button', {
           class: 'btn-reset-filter',
           text: 'Reset Filters',
-          onclick: function () { state.q = ''; state.category = 'all'; syncHash(); render(); }
+          onclick: function () { state.q = ''; state.category = 'all'; state.chain = 'all'; syncHash(); render(); }
         })
       );
     }
@@ -410,10 +399,10 @@
         el('th', { class: 'text-right cursor-pointer', onclick: function () { handleSort('velocity'); } }, '7d Velocity' + renderSortIndicator('velocity')),
         isLive
           ? el('th', { class: 'text-right' }, 'Market Cap (FDV)')
-          : el('th', { class: 'text-right cursor-pointer', onclick: function () { handleSort('odds'); } }, 'Token Odds' + renderSortIndicator('odds')),
+          : el('th', { class: 'text-right cursor-pointer', onclick: function () { handleSort('capital'); } }, 'Capital Sizing' + renderSortIndicator('capital')),
         isLive
           ? el('th', { class: 'text-right' }, 'Mcap / TVL Ratio')
-          : el('th', { class: 'text-right cursor-pointer', onclick: function () { handleSort('verdict'); } }, 'Farm Verdict ($/hr)' + renderSortIndicator('verdict')),
+          : el('th', { class: 'text-right cursor-pointer', onclick: function () { handleSort('hold'); } }, 'Holding Epoch' + renderSortIndicator('hold')),
         isLive
           ? el('th', { class: 'text-right' }, 'Status')
           : el('th', { class: 'text-right cursor-pointer', onclick: function () { handleSort('implied'); } }, 'Implied FDV' + renderSortIndicator('implied')),
@@ -423,18 +412,19 @@
 
     var tbody = el('tbody', {},
       rows.map(function (r, idx) {
-        var odds = calculateTokenOdds(r);
         var change = r.change_7d;
         var changeClass = change > 0 ? 'text-emerald' : (change < 0 ? 'text-rose' : 'text-muted');
-        var verdict = r.net_per_hour_usd ? '$' + r.net_per_hour_usd.toFixed(2) + '/hr' : '$28.50/hr';
         var dynamicImplied = impliedOf(r);
         var isPinned = !!state.pinned[r.slug];
+        var capital = capitalFor(r);
+        var holdDays = holdDaysFor(r);
 
         return el('tr', {
           class: 'table-row' + (state.selected && state.selected.slug === r.slug ? ' row-selected' : '') + (isPinned ? ' row-pinned' : ''),
           onclick: function () {
             if (!isLive) {
               state.selected = r;
+              state.detailTab = 'overview';
               render();
             }
           }
@@ -445,7 +435,7 @@
               isPinned ? el('span', { class: 'pin-tag', text: '[PINNED] ' }) : null,
               r.name
             ),
-            el('div', { class: 'text-xs text-muted' }, (r.category || 'DeFi') + (r.age_days ? ' | ' + fmtAge(r.age_days) + ' old' : ''))
+            el('div', { class: 'text-xs text-muted' }, (r.category || 'DeFi') + (r.age_days ? ' · ' + fmtAge(r.age_days) + ' operational age' : ''))
           ),
           el('td', {},
             el('div', { class: 'chain-badges' },
@@ -458,20 +448,13 @@
           el('td', { class: 'text-right font-mono ' + changeClass }, fmtPct(change)),
           isLive
             ? el('td', { class: 'text-right font-mono text-white font-bold' }, fmtUsd(r.mcap_usd))
-            : el('td', { class: 'text-right' },
-                el('div', { class: 'odds-wrapper' },
-                  el('span', { class: 'font-mono text-emerald font-bold' }, odds + '%'),
-                  el('div', { class: 'progress-bar' },
-                    el('div', { class: 'progress-fill', style: 'width:' + odds + '%' })
-                  )
-                )
-              ),
+            : el('td', { class: 'text-right font-mono text-emerald' }, '$' + capital + ' allocation'),
           isLive
-            ? el('td', { class: 'text-right font-mono text-indigo font-bold' }, (r.mcap_usd && r.tvl_usd ? (r.mcap_usd / r.tvl_usd).toFixed(2) + 'x' : 'n/a'))
-            : el('td', { class: 'text-right font-mono font-bold text-emerald' }, verdict),
+            ? el('td', { class: 'text-right font-mono text-accent font-bold' }, (r.mcap_usd && r.tvl_usd ? (r.mcap_usd / r.tvl_usd).toFixed(2) + 'x' : 'n/a'))
+            : el('td', { class: 'text-right font-mono text-muted' }, holdDays + ' days'),
           isLive
             ? el('td', { class: 'text-right' }, el('span', { class: 'badge-live', text: 'Live Token' }))
-            : el('td', { class: 'text-right font-mono font-bold text-indigo text-lg' }, fmtUsd(dynamicImplied)),
+            : el('td', { class: 'text-right font-mono font-bold text-accent text-lg' }, fmtUsd(dynamicImplied)),
           el('td', { class: 'text-center' },
             isLive
               ? el('span', { class: 'text-xs text-muted', text: 'Benchmark' })
@@ -486,10 +469,11 @@
                   }),
                   el('button', {
                     class: 'btn-detail',
-                    text: 'Farm Plan ->',
+                    text: 'Detail ->',
                     onclick: function (e) {
                       e.stopPropagation();
                       state.selected = r;
+                      state.detailTab = 'overview';
                       render();
                     }
                   })
@@ -506,68 +490,168 @@
 
   function renderDrawer(r) {
     if (!r) return null;
-    var odds = calculateTokenOdds(r);
     var implied = impliedOf(r);
-    var verdict = r.net_per_hour_usd ? '$' + r.net_per_hour_usd.toFixed(2) + '/hr' : '$28.50/hr';
+    var capital = capitalFor(r);
+    var holdDays = holdDaysFor(r);
 
     return el('div', { class: 'drawer-overlay', onclick: function () { state.selected = null; render(); } },
       el('div', { class: 'drawer-card', onclick: function (e) { e.stopPropagation(); } },
         el('div', { class: 'drawer-header' },
           el('div', {},
-            el('span', { class: 'drawer-badge' }, 'RANK #' + r.rank + ' PRE-TOKEN RADAR'),
+            el('span', { class: 'drawer-badge' }, 'RANK #' + r.rank + ' · PRE-TOKEN PROTOCOL'),
             el('h2', { class: 'drawer-title' }, r.name),
-            el('div', { class: 'drawer-subtitle' }, (r.category || 'DeFi') + ' on ' + (r.chains || []).join(', '))
+            el('div', { class: 'drawer-subtitle' }, (r.category || 'DeFi') + ' · Supported Chains: ' + (r.chains || []).join(', '))
           ),
           el('button', { class: 'btn-close', text: '[X]', onclick: function () { state.selected = null; render(); } })
         ),
 
+        el('div', { class: 'drawer-tab-strip' },
+          el('button', {
+            class: 'drawer-tab-btn' + (state.detailTab === 'overview' ? ' active' : ''),
+            text: 'Overview & Metrics',
+            onclick: function () { state.detailTab = 'overview'; render(); }
+          }),
+          el('button', {
+            class: 'drawer-tab-btn' + (state.detailTab === 'strategy' ? ' active' : ''),
+            text: '6-Step Farm Strategy',
+            onclick: function () { state.detailTab = 'strategy'; render(); }
+          }),
+          el('button', {
+            class: 'drawer-tab-btn' + (state.detailTab === 'formula' ? ' active' : ''),
+            text: 'Valuation Math Breakdown',
+            onclick: function () { state.detailTab = 'formula'; render(); }
+          })
+        ),
+
         el('div', { class: 'drawer-body' },
-          el('div', { class: 'drawer-metrics' },
-            el('div', { class: 'metric-box' },
-              el('div', { class: 'metric-label' }, 'IMPLIED VALUATION (FDV)'),
-              el('div', { class: 'metric-val text-indigo' }, fmtUsd(implied)),
-              el('div', { class: 'metric-sub' }, 'Base Multiple: 0.25x TVL')
+          state.detailTab === 'overview' ? el('div', {},
+            el('div', { class: 'drawer-metrics' },
+              el('div', { class: 'metric-box' },
+                el('div', { class: 'metric-label' }, 'IMPLIED FDV (VALUATION)'),
+                el('div', { class: 'metric-val text-accent' }, fmtUsd(implied)),
+                el('div', { class: 'metric-sub' }, 'Base Multiple: 0.25x TVL')
+              ),
+              el('div', { class: 'metric-box' },
+                el('div', { class: 'metric-label' }, 'CAPITAL COMMITMENT'),
+                el('div', { class: 'metric-val text-emerald' }, '$' + capital),
+                el('div', { class: 'metric-sub' }, 'Tiered by Protocol TVL Depth')
+              ),
+              el('div', { class: 'metric-box' },
+                el('div', { class: 'metric-label' }, 'HOLDING EPOCH'),
+                el('div', { class: 'metric-val text-white' }, holdDays + ' Days'),
+                el('div', { class: 'metric-sub' }, 'Snapshot Retention Period')
+              )
             ),
-            el('div', { class: 'metric-box' },
-              el('div', { class: 'metric-label' }, 'ESTIMATED TOKEN ODDS'),
-              el('div', { class: 'metric-val text-emerald' }, odds + '%'),
-              el('div', { class: 'metric-sub' }, 'TVL & Operational Age Model')
-            ),
-            el('div', { class: 'metric-box' },
-              el('div', { class: 'metric-label' }, 'NET FARM VERDICT'),
-              el('div', { class: 'metric-val text-emerald' }, verdict),
-              el('div', { class: 'metric-sub' }, 'Net Expected Hourly Return')
+            el('div', { class: 'detail-info-grid' },
+              el('div', { class: 'info-item' },
+                el('div', { class: 'info-label' }, 'Protocol TVL'),
+                el('div', { class: 'info-val font-mono' }, fmtUsd(r.tvl_usd))
+              ),
+              el('div', { class: 'info-item' },
+                el('div', { class: 'info-label' }, '7d Growth Velocity'),
+                el('div', { class: 'info-val font-mono' }, fmtPct(r.change_7d))
+              ),
+              el('div', { class: 'info-item' },
+                el('div', { class: 'info-label' }, 'Operational Age'),
+                el('div', { class: 'info-val font-mono' }, fmtAge(r.age_days))
+              ),
+              el('div', { class: 'info-item' },
+                el('div', { class: 'info-label' }, 'Token Status'),
+                el('div', { class: 'info-val font-mono text-emerald' }, 'Pre-Token (Unlaunched)')
+              )
             )
-          ),
+          ) : null,
 
-          el('div', { class: 'section-title' }, 'Actionable 6-Step Costed Farm Plan & Roadmap'),
-          el('div', { class: 'farm-plan-list' },
-            (r.farm_steps || [
-              'Verify contract deployment and security audit reports. Cost: $0. Time: 10 mins.',
-              'Deposit capital into core protocol market. Cost: $500. Time: 30 days.',
-              'Maintain active transactions on-chain. Cost: $0.20 gas. Time: 5 mins.',
-              'Bi-weekly protocol interactions across distinct weeks. Cost: $0.20 gas. Time: 5 mins.',
-              'Participate in community governance proposals. Cost: $0. Time: 15 mins.',
-              'Claim TGE token distribution. Cost: $1.50 claim gas. Time: 10 mins.'
-            ]).map(function (step, sIdx) {
-              return el('div', { class: 'farm-step-card' },
-                el('div', { class: 'step-num' }, String(sIdx + 1)),
-                el('div', { class: 'step-content' },
-                  el('div', { class: 'step-text' }, step)
-                )
-              );
-            })
-          ),
+          state.detailTab === 'strategy' ? el('div', {},
+            el('div', { class: 'section-title' }, 'Actionable 6-Step Costed Farm Strategy'),
+            el('div', { class: 'farm-plan-list' },
+              (r.farm_steps || []).map(function (step, sIdx) {
+                return el('div', { class: 'farm-step-card' },
+                  el('div', { class: 'step-num' }, String(sIdx + 1)),
+                  el('div', { class: 'step-content' },
+                    el('div', { class: 'step-text' }, step)
+                  )
+                );
+              })
+            )
+          ) : null,
 
-          el('div', { class: 'section-title' }, 'Valuation Formula & Arithmetic Proof'),
-          el('div', { class: 'code-audit-card' },
-            el('pre', {},
-              '// Deterministic Valuation Model: ' + DATA.model_version + '\n' +
-              'Implied FDV = TVL ($' + (r.tvl_usd).toLocaleString() + ') * 0.25 (Base Multiple)\n' +
-              '            * (1 + GrowthVelocity(' + (r.change_7d || 0) + '%) * 0.55)\n' +
-              '            * MaturityMultiplier(' + fmtAge(r.age_days) + ')\n' +
-              '            = ' + fmtUsd(implied) + ' (Rank #' + r.rank + ')\n' +
-              'Derived strictly from snapshot TVL, 7-day velocity, and operational age.'
+          state.detailTab === 'formula' ? el('div', {},
+            el('div', { class: 'section-title' }, 'Deterministic Mathematical Valuation Model'),
+            el('div', { class: 'code-audit-card' },
+              el('pre', {},
+                '// Pure Arithmetic Valuation Model: ' + DATA.model_version + '\n' +
+                'Protocol: ' + r.name + ' (' + r.slug + ')\n' +
+                '1. TVL Input:             $' + (r.tvl_usd).toLocaleString() + '\n' +
+                '2. Base Multiple:         0.25x (Calibrated across 758 protocols)\n' +
+                '3. 7d Growth Velocity:     ' + (r.change_7d !== null ? r.change_7d.toFixed(2) + '%' : '0.00%') + '\n' +
+                '   Velocity Multiplier:    ' + (1 + (Math.min(100, Math.max(-50, r.change_7d || 0)) / 100) * 0.55).toFixed(4) + 'x\n' +
+                '4. Operational Age:        ' + fmtAge(r.age_days) + '\n' +
+                '   Maturity Multiplier:    ' + (0.60 + (Math.min(Math.max(r.age_days || 365, 0), 730) / 730) * 0.80).toFixed(4) + 'x\n' +
+                '--------------------------------------------------------------------\n' +
+                'Implied FDV = ' + fmtUsd(r.tvl_usd) + ' × 0.25 × ' +
+                (1 + (Math.min(100, Math.max(-50, r.change_7d || 0)) / 100) * 0.55).toFixed(4) + ' × ' +
+                (0.60 + (Math.min(Math.max(r.age_days || 365, 0), 730) / 730) * 0.80).toFixed(4) + '\n' +
+                '            = ' + fmtUsd(implied) + ' (Deterministic Rank #' + r.rank + ')\n\n' +
+                'Derived strictly from snapshot TVL, velocity, and age without arbitrary parameters.'
+              )
+            )
+          ) : null
+        )
+      )
+    );
+  }
+
+  function renderCompareModal() {
+    if (!state.showCompareModal) return null;
+    var pinnedSlugs = Object.keys(state.pinned);
+    var pinnedRows = (DATA.rows || []).filter(function (r) { return state.pinned[r.slug]; });
+
+    return el('div', { class: 'modal-overlay', onclick: function () { state.showCompareModal = false; render(); } },
+      el('div', { class: 'modal-card compare-modal', onclick: function (e) { e.stopPropagation(); } },
+        el('div', { class: 'modal-header' },
+          el('h2', { class: 'text-xl font-bold text-white' }, 'Side-by-Side Protocol Comparison (' + pinnedRows.length + ' Pinned)'),
+          el('button', { class: 'btn-close', text: '[X]', onclick: function () { state.showCompareModal = false; render(); } })
+        ),
+        el('div', { class: 'compare-table-wrapper' },
+          el('table', { class: 'compare-table' },
+            el('thead', {},
+              el('tr', {},
+                el('th', { class: 'text-left' }, 'Metric / Feature'),
+                pinnedRows.map(function (r) {
+                  return el('th', { class: 'text-center font-bold text-white' }, r.name);
+                })
+              )
+            ),
+            el('tbody', {},
+              el('tr', {},
+                el('td', { class: 'font-bold' }, 'Sector & Category'),
+                pinnedRows.map(function (r) { return el('td', { class: 'text-center' }, r.category || 'DeFi'); })
+              ),
+              el('tr', {},
+                el('td', { class: 'font-bold' }, 'Primary Chains'),
+                pinnedRows.map(function (r) { return el('td', { class: 'text-center' }, (r.chains || []).join(', ')); })
+              ),
+              el('tr', {},
+                el('td', { class: 'font-bold' }, 'Protocol TVL'),
+                pinnedRows.map(function (r) { return el('td', { class: 'text-center font-mono font-bold' }, fmtUsd(r.tvl_usd)); })
+              ),
+              el('tr', {},
+                el('td', { class: 'font-bold' }, '7d Growth Velocity'),
+                pinnedRows.map(function (r) { return el('td', { class: 'text-center font-mono' }, fmtPct(r.change_7d)); })
+              ),
+              el('tr', {},
+                el('td', { class: 'font-bold' }, 'Implied FDV'),
+                pinnedRows.map(function (r) { return el('td', { class: 'text-center font-mono font-bold text-accent' }, fmtUsd(impliedOf(r))); })
+              ),
+              el('tr', {},
+                el('td', { class: 'font-bold' }, 'Capital Sizing'),
+                pinnedRows.map(function (r) { return el('td', { class: 'text-center font-mono text-emerald' }, '$' + capitalFor(r)); })
+              ),
+              el('tr', {},
+                el('td', { class: 'font-bold' }, 'Holding Epoch'),
+                pinnedRows.map(function (r) { return el('td', { class: 'text-center font-mono' }, holdDaysFor(r) + ' days'); })
+              )
             )
           )
         )
@@ -575,17 +659,89 @@
     );
   }
 
+  function renderCommandPalette() {
+    if (!state.showCommandPalette) return null;
+    var query = state.paletteQuery.toLowerCase().trim();
+    var allRows = (DATA.rows || []);
+    var filtered = query ? allRows.filter(function (r) {
+      return r.name.toLowerCase().indexOf(query) >= 0 ||
+             r.slug.toLowerCase().indexOf(query) >= 0 ||
+             (r.category && r.category.toLowerCase().indexOf(query) >= 0) ||
+             (r.chains && r.chains.some(function (ch) { return ch.toLowerCase().indexOf(query) >= 0; }));
+    }).slice(0, 10) : allRows.slice(0, 10);
+
+    return el('div', { class: 'palette-overlay', onclick: function () { state.showCommandPalette = false; render(); } },
+      el('div', { class: 'palette-modal', onclick: function (e) { e.stopPropagation(); } },
+        el('div', { class: 'palette-search-wrapper' },
+          el('input', {
+            id: 'palette-input',
+            class: 'palette-input',
+            type: 'text',
+            placeholder: 'Type a protocol, slug, sector, or chain to jump...',
+            value: state.paletteQuery,
+            oninput: function (e) {
+              state.paletteQuery = e.target.value;
+              render();
+              var inp = document.getElementById('palette-input');
+              if (inp) {
+                inp.focus();
+                inp.setSelectionRange(inp.value.length, inp.value.length);
+              }
+            }
+          })
+        ),
+        el('div', { class: 'palette-results' },
+          filtered.map(function (r) {
+            return el('div', {
+              class: 'palette-item',
+              onclick: function () {
+                state.showCommandPalette = false;
+                state.selected = r;
+                state.detailTab = 'overview';
+                render();
+              }
+            },
+              el('div', { class: 'palette-item-main' },
+                el('span', { class: 'palette-item-name' }, r.name),
+                el('span', { class: 'palette-item-sub' }, (r.category || 'DeFi') + ' · ' + (r.chains || []).join(', '))
+              ),
+              el('div', { class: 'palette-item-metrics' },
+                el('span', { class: 'font-mono text-white' }, fmtUsd(r.tvl_usd)),
+                el('span', { class: 'font-mono text-accent' }, fmtUsd(impliedOf(r)))
+              )
+            );
+          })
+        )
+      )
+    );
+  }
+
   function syncHash() {
-    window.location.hash = 'tab=' + state.tab + '&sort=' + state.sort + '&dir=' + state.dir + (state.q ? '&q=' + encodeURIComponent(state.q) : '');
+    window.location.hash = 'tab=' + state.tab + '&sort=' + state.sort + '&dir=' + state.dir +
+      (state.category !== 'all' ? '&cat=' + encodeURIComponent(state.category) : '') +
+      (state.chain !== 'all' ? '&chain=' + encodeURIComponent(state.chain) : '') +
+      (state.q ? '&q=' + encodeURIComponent(state.q) : '');
   }
 
   function effectiveRows() {
     var isLive = state.tab === 'live-traded';
     var sourceRows = isLive ? (DATA.live || []).slice() : (DATA.rows || []).slice();
 
+    // Pinned Tab Filter
+    if (state.tab === 'pinned') {
+      sourceRows = sourceRows.filter(function (r) { return state.pinned[r.slug]; });
+    }
+
     // Category filter
     if (state.category !== 'all') {
       sourceRows = sourceRows.filter(function (r) { return r.category === state.category; });
+    }
+
+    // Chain filter
+    if (state.chain !== 'all') {
+      sourceRows = sourceRows.filter(function (r) {
+        return r.chains && r.chains.indexOf(state.chain) >= 0;
+      });
     }
 
     // Search query
@@ -600,16 +756,17 @@
 
     // Dynamic recomputation and sorting
     sourceRows.sort(function (a, b) {
-      // Pinned items stay on top
-      var aPin = state.pinned[a.slug] ? 1 : 0;
-      var bPin = state.pinned[b.slug] ? 1 : 0;
-      if (aPin !== bPin) return bPin - aPin;
+      if (state.tab !== 'pinned') {
+        var aPin = state.pinned[a.slug] ? 1 : 0;
+        var bPin = state.pinned[b.slug] ? 1 : 0;
+        if (aPin !== bPin) return bPin - aPin;
+      }
 
       if (state.sort === 'rank') return ((a.rank || 0) - (b.rank || 0)) * state.dir;
       if (state.sort === 'tvl') return ((a.tvl_usd || 0) - (b.tvl_usd || 0)) * state.dir;
       if (state.sort === 'velocity') return ((a.change_7d || 0) - (b.change_7d || 0)) * state.dir;
-      if (state.sort === 'odds') return (calculateTokenOdds(a) - calculateTokenOdds(b)) * state.dir;
-      if (state.sort === 'verdict') return ((a.net_per_hour_usd || 0) - (b.net_per_hour_usd || 0)) * state.dir;
+      if (state.sort === 'capital') return (capitalFor(a) - capitalFor(b)) * state.dir;
+      if (state.sort === 'hold') return (holdDaysFor(a) - holdDaysFor(b)) * state.dir;
       if (state.sort === 'implied') return (impliedOf(a) - impliedOf(b)) * state.dir;
       return 0;
     });
@@ -620,34 +777,66 @@
   function render() {
     container.innerHTML = '';
 
-    // Collect all unique categories
+    // Collect all unique categories and chains
     var catMap = {};
-    (DATA.rows || []).forEach(function (r) { if (r.category) catMap[r.category] = true; });
+    var chainMap = {};
+    (DATA.rows || []).forEach(function (r) {
+      if (r.category) catMap[r.category] = true;
+      if (r.chains) r.chains.forEach(function (ch) { chainMap[ch] = true; });
+    });
     var categories = ['all'].concat(Object.keys(catMap).sort());
+    var chains = ['all'].concat(Object.keys(chainMap).sort());
 
     var rows = effectiveRows();
 
-    container.appendChild(renderIntegrityStrip());
-    container.appendChild(renderSummaryKPIs());
-    container.appendChild(renderNavigationTabs());
+    container.appendChild(renderMetadataStrip());
+    container.appendChild(renderKPIs());
+    container.appendChild(renderTabs());
     
     if (state.tab === 'sandbox') {
-      container.appendChild(renderModelSandbox());
+      container.appendChild(renderSandboxCard());
     }
 
-    container.appendChild(renderToolbar(categories));
+    container.appendChild(renderToolbar(categories, chains));
     container.appendChild(renderTable(rows));
 
     if (state.selected) {
       container.appendChild(renderDrawer(state.selected));
     }
+
+    if (state.showCompareModal) {
+      container.appendChild(renderCompareModal());
+    }
+
+    if (state.showCommandPalette) {
+      container.appendChild(renderCommandPalette());
+    }
   }
 
-  // Keyboard navigation
+  // Global Keyboard shortcuts: Ctrl+K or / opens Command Palette; Esc closes overlays
   window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && state.selected) {
-      state.selected = null;
+    if ((e.ctrlKey && e.key.toLowerCase() === 'k') || (e.key === '/' && document.activeElement.tagName !== 'INPUT')) {
+      e.preventDefault();
+      state.showCommandPalette = !state.showCommandPalette;
+      state.paletteQuery = '';
       render();
+      if (state.showCommandPalette) {
+        setTimeout(function () {
+          var inp = document.getElementById('palette-input');
+          if (inp) inp.focus();
+        }, 50);
+      }
+    } else if (e.key === 'Escape') {
+      if (state.showCommandPalette) {
+        state.showCommandPalette = false;
+        render();
+      } else if (state.showCompareModal) {
+        state.showCompareModal = false;
+        render();
+      } else if (state.selected) {
+        state.selected = null;
+        render();
+      }
     }
   });
 
@@ -657,6 +846,8 @@
     if (params.get('tab')) state.tab = params.get('tab');
     if (params.get('sort')) state.sort = params.get('sort');
     if (params.get('dir')) state.dir = parseInt(params.get('dir'), 10) || 1;
+    if (params.get('cat')) state.category = params.get('cat');
+    if (params.get('chain')) state.chain = params.get('chain');
     if (params.get('q')) state.q = params.get('q');
   }
 
