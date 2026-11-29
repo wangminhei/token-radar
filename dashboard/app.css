@@ -1,4 +1,4 @@
-/* Token Radar Terminal Theme v4.2 */
+/* Token Radar Terminal Theme v4.3 */
 :root {
   --bg-main: #0b0f19;
   --bg-card: #111827;
@@ -89,7 +89,7 @@ body {
 }
 
 .kpi-val {
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
   font-family: var(--font-mono);
   margin-bottom: 4px;
@@ -98,6 +98,36 @@ body {
 .kpi-sub {
   font-size: 12px;
   color: var(--text-muted);
+}
+
+/* Navigation Tabs */
+.nav-tabs-wrapper {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.tab-main-btn {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tab-main-btn:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-main);
+}
+
+.tab-main-btn.active {
+  background: var(--accent-indigo);
+  border-color: var(--accent-indigo);
+  color: #ffffff;
 }
 
 /* Colors */
@@ -110,8 +140,9 @@ body {
 .font-bold { font-weight: 700; }
 .text-right { text-align: right; }
 .text-center { text-align: center; }
-.text-lg { font-size: 18px; }
+.text-lg { font-size: 17px; }
 .text-xs { font-size: 11px; }
+.cursor-pointer { cursor: pointer; }
 
 /* Toolbar */
 .toolbar {
@@ -188,6 +219,7 @@ body {
   letter-spacing: 0.5px;
   border-bottom: 1px solid var(--border-subtle);
   background: rgba(15, 23, 42, 0.4);
+  user-select: none;
 }
 
 .radar-table td {
@@ -211,7 +243,7 @@ body {
 }
 
 .th-rank, .td-rank {
-  width: 48px;
+  width: 54px;
   text-align: center;
   color: var(--text-muted);
 }
@@ -228,6 +260,16 @@ body {
   border-radius: 4px;
   font-size: 11px;
   color: var(--text-muted);
+}
+
+.badge-live {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: var(--accent-emerald);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .odds-wrapper {
