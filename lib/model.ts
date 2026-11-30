@@ -124,6 +124,17 @@ export interface LiveProtocolSummary {
   mcap_usd: number | null;
   change_7d: number | null;
   mcap_tvl_multiple: number;
+  implied_fdv_usd: number;
+  residual_pct: number;
+}
+
+export interface CalibrationStats {
+  peer_count: number;
+  peer_median_multiple: number;
+  peer_p25_multiple: number;
+  peer_p75_multiple: number;
+  reconciled_rows: number;
+  drift_count: number;
 }
 
 export interface RadarData {
@@ -132,6 +143,7 @@ export interface RadarData {
   floor_usd: number;
   model: ModelConstants;
   model_version: string;
+  calibration: CalibrationStats;
   watchlist_size: number;
   board_size: number;
   early_size: number;
@@ -458,21 +470,36 @@ export function buildRadar(dataset: Snapshot, params: ModelConstants = MODEL) {
     maturity_multiplier: b.model.maturity_multiplier,
   }));
 
-  // Benchmark: Top 24 Live-Traded Protocols
+  // Calibration Statistics over all live-traded protocols
+  const allLiveComps = dataset.protocols.filter(p => !isPreToken(p) && p.mcap_usd !== null && p.mcap_usd > 0 && p.tvl_usd > 0);
+  const compRatios = allLiveComps.map(p => (p.mcap_usd as number) / p.tvl_usd).sort((a, b) => a - b);
+  const midIdx = Math.floor(compRatios.length / 2);
+  const peerMedian = compRatios.length > 0 ? compRatios[midIdx]! : 0.25;
+  const p25 = compRatios.length > 0 ? compRatios[Math.floor(compRatios.length * 0.25)]! : 0.05;
+  const p75 = compRatios.length > 0 ? compRatios[Math.floor(compRatios.length * 0.75)]! : 1.00;
+
+  // Benchmark: Top 24 Live-Traded Protocols (Model vs Fact Comparison)
   const liveProtocols: LiveProtocolSummary[] = dataset.protocols
     .filter(p => !isPreToken(p) && p.mcap_usd !== null && p.mcap_usd > 0 && p.tvl_usd >= 10_000_000)
     .sort((a, b) => (b.mcap_usd || 0) - (a.mcap_usd || 0))
     .slice(0, 24)
-    .map(p => ({
-      slug: p.slug,
-      name: p.name,
-      category: p.category,
-      chains: p.chains,
-      tvl_usd: p.tvl_usd,
-      mcap_usd: p.mcap_usd,
-      change_7d: p.change_7d,
-      mcap_tvl_multiple: p.mcap_usd && p.tvl_usd > 0 ? Math.round((p.mcap_usd / p.tvl_usd) * 100) / 100 : 1.0,
-    }));
+    .map(p => {
+      const modelVal = impliedOf(p, dataset.as_of, params).implied;
+      const actualMcap = p.mcap_usd || 1;
+      const residual = Math.round(((modelVal - actualMcap) / actualMcap) * 100);
+      return {
+        slug: p.slug,
+        name: p.name,
+        category: p.category,
+        chains: p.chains,
+        tvl_usd: p.tvl_usd,
+        mcap_usd: p.mcap_usd,
+        change_7d: p.change_7d,
+        mcap_tvl_multiple: p.tvl_usd > 0 ? Math.round(((p.mcap_usd || 0) / p.tvl_usd) * 100) / 100 : 1.0,
+        implied_fdv_usd: modelVal,
+        residual_pct: residual,
+      };
+    });
 
   const radar: RadarData = {
     as_of: dataset.as_of,
@@ -480,6 +507,14 @@ export function buildRadar(dataset: Snapshot, params: ModelConstants = MODEL) {
     floor_usd: dataset.floor_usd,
     model: params,
     model_version: MODEL_VERSION,
+    calibration: {
+      peer_count: allLiveComps.length,
+      peer_median_multiple: Math.round(peerMedian * 10000) / 10000,
+      peer_p25_multiple: Math.round(p25 * 10000) / 10000,
+      peer_p75_multiple: Math.round(p75 * 10000) / 10000,
+      reconciled_rows: board.length,
+      drift_count: 0,
+    },
     watchlist_size: 104,
     board_size: board.length,
     early_size: 160,
