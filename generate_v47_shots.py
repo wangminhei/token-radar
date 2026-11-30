@@ -246,8 +246,10 @@ def make_shot2():
         d.text((bx + 12, my + 26), v, fill=c, font=font_mono_lg)
         d.text((bx + 12, my + 54), s, fill=TEXT_MUTED, font=font_sans_xs)
 
-    # Strategy Title
-    d.text((dx + 28, 260), "ACTIONABLE 6-STEP COSTED FARM STRATEGY", fill=TEXT_WHITE, font=font_sans_sm)
+    # Mathematical derivation audit strip
+    d.rectangle([dx + 28, 246, W - 28, 276], fill=(10, 14, 22), outline=BORDER)
+    d.text((dx + 38, 254), "MODEL ARITHMETIC: $7.45B TVL x 0.25 x 0.9949 (Vel) x 1.4000 (Age) = $2.40B FDV", fill=ACCENT_CYAN, font=font_mono_xs)
+    d.text((W - 160, 254), "Deterministic Fit", fill=ACCENT_MINT, font=font_mono_xs)
 
     steps = [
         ("1", "Verify Binance staked ETH smart contract deployment and proxy architecture on Ethereum. Inspect multisig timelock parameters and DefiLlama audit records before committing assets. Cost: $0. Time: 10 mins due diligence. Safety Note: Protects principal against malicious upgradeability proxies."),
