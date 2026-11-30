@@ -82,6 +82,110 @@
     return 60;
   }
 
+  function gasEstFor(row) {
+    var chain = row.chains && row.chains.length > 0 ? row.chains[0] : 'Ethereum';
+    if (chain === 'Solana') return '$0.01 - $0.05 gas';
+    if (chain === 'Arbitrum' || chain === 'Base' || chain === 'Optimism' || chain === 'Polygon' || chain === 'BSC') {
+      return '$0.15 - $0.65 gas';
+    }
+    return '$8.00 - $16.00 gas';
+  }
+
+  function actionFor(row, stepIdx, capital, holdDays) {
+    var chain = row.chains && row.chains.length > 0 ? row.chains[0] : 'Ethereum';
+    var cat = (row.category || '').toLowerCase();
+    switch (stepIdx) {
+      case 1:
+        return 'Verify ' + row.name + ' smart contract deployment and proxy architecture on ' + chain + '. Inspect multisig timelock parameters and DefiLlama audit records before committing assets.';
+      case 2:
+        if (cat.indexOf('stak') !== -1 || cat.indexOf('liquid') !== -1) {
+          return 'Stake $' + capital + ' in native assets on ' + row.name + ' (' + chain + ') to receive liquid staking tokens and establish on-chain deposit provenance.';
+        }
+        if (cat.indexOf('bridge') !== -1 || cat.indexOf('cross') !== -1) {
+          return 'Execute an inbound cross-chain transfer of $' + capital + ' in stablecoins or canonical tokens through ' + row.name + ' to ' + chain + '.';
+        }
+        if (cat.indexOf('lend') !== -1 || cat.indexOf('cdp') !== -1) {
+          return 'Supply $' + capital + ' in USDC or collateral into ' + row.name + '\'s verified pool on ' + chain + ' to accrue lending interest without borrowing.';
+        }
+        if (cat.indexOf('dex') !== -1 || cat.indexOf('amm') !== -1) {
+          return 'Provide $' + capital + ' concentrated liquidity into ' + row.name + '\'s highest-volume stable pool on ' + chain + ' within balanced ranges.';
+        }
+        return 'Deposit $' + capital + ' into ' + row.name + '\'s primary smart contract vault on ' + chain + ' to establish verified liquidity.';
+      case 3:
+        if (cat.indexOf('lend') !== -1 || cat.indexOf('cdp') !== -1) {
+          return 'Maintain safe health factor (>2.5x) on ' + row.name + ' across continuous ' + holdDays + '-day holding period without liquidation.';
+        }
+        if (cat.indexOf('dex') !== -1 || cat.indexOf('amm') !== -1) {
+          return 'Keep LP position active across continuous ' + holdDays + '-day holding period, checking fee accrual and pool ratio weekly.';
+        }
+        return 'Maintain continuous liquidity position in ' + row.name + ' on ' + chain + ' throughout ' + holdDays + '-day period without premature withdrawal.';
+      case 4:
+        return 'Execute bi-weekly routine interactions with ' + row.name + ' on ' + chain + ' across distinct calendar weeks to establish genuine temporal activity.';
+      case 5:
+        return 'Participate in ' + row.name + ' community snapshot governance proposals, vote on parameter updates, and avoid multi-wallet automated scripting patterns.';
+      case 6:
+        return 'Verify allocation against ' + row.name + '\'s official merkle root upon TGE, claim genesis allocation, and promptly revoke unnecessary allowances via revoke.cash.';
+      default:
+        return 'Maintain verified position and monitor official documentation from ' + row.name + '.';
+    }
+  }
+
+  function farmSteps(row) {
+    var capital = capitalFor(row);
+    var holdDays = holdDaysFor(row);
+    var gasEst = gasEstFor(row);
+    return [
+      {
+        step: 1,
+        title: 'Contract Verification & Due Diligence',
+        action: actionFor(row, 1, capital, holdDays),
+        cost: '$0 monetary cost',
+        time: '10 minutes due diligence',
+        safety: 'Protects principal against malicious upgradeability proxies, sandwich bots, or unverified contracts.'
+      },
+      {
+        step: 2,
+        title: 'Primary Liquidity Deployment',
+        action: actionFor(row, 2, capital, holdDays),
+        cost: '$' + capital + ' capital allocation + ' + gasEst,
+        time: '15 minutes setup',
+        safety: 'Establishes verifiable primary liquidity footprint with moderate capital commitment.'
+      },
+      {
+        step: 3,
+        title: 'Continuous Holding Period',
+        action: actionFor(row, 3, capital, holdDays),
+        cost: '$0 additional capital',
+        time: holdDays + '-day continuous holding period',
+        safety: 'Ensures wallet addresses are recorded across intermittent retroactive snapshot blocks.'
+      },
+      {
+        step: 4,
+        title: 'Periodic Temporal Activity',
+        action: actionFor(row, 4, capital, holdDays),
+        cost: gasEst + ' per check-in interaction',
+        time: '5 minutes every 14 days',
+        safety: 'Establishes continuous temporal cadence, protecting against sybil heuristic clustering algorithms.'
+      },
+      {
+        step: 5,
+        title: 'Governance Engagement',
+        action: actionFor(row, 5, capital, holdDays),
+        cost: '$0 direct cost',
+        time: '10 minutes monthly review',
+        safety: 'Builds organic on-chain voter profile and validates non-automated governance engagement.'
+      },
+      {
+        step: 6,
+        title: 'TGE Merkle Claim & Allowance Revocation',
+        action: actionFor(row, 6, capital, holdDays),
+        cost: gasEst + ' claim fee',
+        time: '15 minutes on Token Generation Event',
+        safety: 'Claim genesis tokens via official contract and immediately revoke token spending allowances.'
+      }
+    ];
+  }
+
   function el(tag, attrs) {
     var node = document.createElement(tag);
     if (attrs) {
@@ -105,14 +209,14 @@
 
   function renderMetadataStrip() {
     return el('div', { class: 'metadata-strip' },
-      el('span', { class: 'tag-indicator' }, 'TOKEN RADAR INSTITUTIONAL BENCHMARK'),
+      el('span', { class: 'tag-indicator' }, 'Token Launch Radar v6.0'),
       el('span', {}, 'Snapshot: DefiLlama 2026-11-20'),
       el('span', {}, '·'),
-      el('span', {}, 'Coverage: 758 Protocols Accounted'),
+      el('span', {}, 'Evaluated Universe: 288 Protocols'),
       el('span', {}, '·'),
       el('span', {}, '264 Pre-Token Protocols Ranked (104 Watchlist >= $50M + 160 Early-Stage)'),
       el('span', {}, '·'),
-      el('span', {}, '104/104 Watchlist Protocols 100% Covered'),
+      el('span', {}, '104/104 Watchlist Floor 100% Covered'),
       el('span', {}, '·'),
       el('span', {}, 'Valuation Model: TVL × Base × Velocity × Maturity'),
       el('span', {}, '·'),
@@ -128,22 +232,22 @@
 
     return el('div', { class: 'kpi-grid' },
       el('div', { class: 'kpi-card' },
-        el('div', { class: 'kpi-label' }, 'TOTAL RADAR IMPLIED FDV'),
+        el('div', { class: 'kpi-label' }, 'Total Implied Valuation'),
         el('div', { class: 'kpi-val text-accent' }, fmtUsd(totalImplied)),
         el('div', { class: 'kpi-sub' }, rows.length + ' Pre-Token Protocols Ranked')
       ),
       el('div', { class: 'kpi-card' },
-        el('div', { class: 'kpi-label' }, 'TOP RADAR CANDIDATE (#1)'),
+        el('div', { class: 'kpi-label' }, 'Top Implied Candidate (#1)'),
         el('div', { class: 'kpi-val text-white' }, topRow.name),
         el('div', { class: 'kpi-sub' }, 'Implied FDV: ' + fmtUsd(impliedOf(topRow)) + ' (TVL: ' + fmtUsd(topRow.tvl_usd) + ')')
       ),
       el('div', { class: 'kpi-card' },
-        el('div', { class: 'kpi-label' }, 'CAPITAL DEPLOYMENT SIZING'),
+        el('div', { class: 'kpi-label' }, 'Capital Deployment Sizing'),
         el('div', { class: 'kpi-val text-emerald' }, '$50 - $250 Tiered'),
         el('div', { class: 'kpi-sub' }, 'Actionable 6-Step Category Farm Plans')
       ),
       el('div', { class: 'kpi-card' },
-        el('div', { class: 'kpi-label' }, 'VALUATION MODEL ENGINE'),
+        el('div', { class: 'kpi-label' }, 'Valuation Model Engine'),
         el('div', { class: 'kpi-val text-accent' }, 'TVL × 0.25 × Velocity × Age'),
         el('div', { class: 'kpi-sub' }, 'Pure Deterministic Arithmetic' + (pinnedCount > 0 ? ' · ' + pinnedCount + ' Pinned' : ''))
       )
@@ -166,25 +270,23 @@
   function renderWatchlistMeter() {
     var drifts = selfCheckModel();
     var auditMsg = drifts === 0
-      ? 'Integrity Audit: 264/264 rows reconciled with 0 drift (Peer Median: 0.205x TVL)'
-      : 'Integrity Audit: Calibrated Peer Engine Active';
+      ? '0-Drift Verified (264 Pre-Token + 24 Live Comps = 288 Rows)'
+      : 'Calibrated Peer Engine Active';
 
     return el('div', { class: 'watchlist-meter-card' },
       el('div', { class: 'meter-header' },
-        el('span', { class: 'meter-title' }, 'UNIVERSE RECONCILIATION: 758 PROTOCOLS ACCOUNTED'),
+        el('span', { class: 'meter-title' }, 'Evaluated Protocol Universe: 288 Rows'),
         el('span', { class: 'meter-audit font-mono' }, auditMsg)
       ),
       el('div', { class: 'meter-bar' },
-        el('div', { class: 'meter-seg seg-watchlist', style: 'width: 13.7%', title: '104 Watchlist Protocols (>= $50M)' }),
-        el('div', { class: 'meter-seg seg-early', style: 'width: 21.1%', title: '160 Early-Stage Protocols (< $50M)' }),
-        el('div', { class: 'meter-seg seg-live', style: 'width: 3.2%', title: '24 Live Benchmark Tokens' }),
-        el('div', { class: 'meter-seg seg-other', style: 'width: 62.0%', title: '470 Other DefiLlama Protocols' })
+        el('div', { class: 'meter-seg seg-watchlist', style: 'width: 36.1%', title: '104 Watchlist Protocols (>= $50M TVL)' }),
+        el('div', { class: 'meter-seg seg-early', style: 'width: 55.6%', title: '160 Early-Stage Protocols (< $50M TVL)' }),
+        el('div', { class: 'meter-seg seg-live', style: 'width: 8.3%', title: '24 Live Benchmark Comps' })
       ),
       el('div', { class: 'meter-legend' },
-        el('span', { class: 'leg-item' }, el('span', { class: 'leg-dot dot-watchlist' }), '104 Watchlist (13.7%)'),
-        el('span', { class: 'leg-item' }, el('span', { class: 'leg-dot dot-early' }), '160 Early-Stage (21.1%)'),
-        el('span', { class: 'leg-item' }, el('span', { class: 'leg-dot dot-live' }), '24 Live Benchmarks (3.2%)'),
-        el('span', { class: 'leg-item' }, el('span', { class: 'leg-dot dot-other' }), '470 Other Universe (62.0%)')
+        el('span', { class: 'leg-item' }, el('span', { class: 'leg-dot dot-watchlist' }), '104 Watchlist Floor (36.1%)'),
+        el('span', { class: 'leg-item' }, el('span', { class: 'leg-dot dot-early' }), '160 Early-Stage (55.6%)'),
+        el('span', { class: 'leg-item' }, el('span', { class: 'leg-dot dot-live' }), '24 Live Benchmarks (8.3%)')
       )
     );
   }
@@ -193,8 +295,8 @@
     var top5 = (DATA.rows || []).slice(0, 5);
     return el('div', { class: 'signals-ladder-card' },
       el('div', { class: 'ladder-header' },
-        el('span', { class: 'ladder-title' }, 'TOP-SIGNALS IMPLIED FDV LADDER'),
-        el('span', { class: 'ladder-sub' }, 'Primary Pre-Token Airdrop Targets by Model Conviction')
+        el('span', { class: 'ladder-title' }, 'Top-Signals Implied FDV Ladder'),
+        el('span', { class: 'ladder-sub' }, 'Highest-Conviction Pre-Token Protocols by Model Implied Value')
       ),
       el('div', { class: 'ladder-grid' },
         top5.map(function (r, idx) {
@@ -470,13 +572,15 @@
           : el('th', { class: 'text-right cursor-pointer', onclick: function () { handleSort('capital'); } }, 'Capital Sizing' + renderSortIndicator('capital')),
         isLive
           ? el('th', { class: 'text-right' }, 'Implied FDV (Model)')
-          : el('th', { class: 'text-right cursor-pointer', onclick: function () { handleSort('hold'); } }, 'Holding Epoch' + renderSortIndicator('hold')),
+          : el('th', { class: 'text-right cursor-pointer', onclick: function () { handleSort('hold'); } }, 'Holding Period' + renderSortIndicator('hold')),
         isLive
           ? el('th', { class: 'text-right' }, 'Peer Multiple (P/TVL)')
           : el('th', { class: 'text-right cursor-pointer', onclick: function () { handleSort('implied'); } }, 'Implied FDV' + renderSortIndicator('implied')),
         el('th', { class: 'text-center' }, isLive ? 'Calibration' : 'Action')
       )
     );
+
+    var maxImplied = (rows[0] && rows[0].tvl_usd) ? impliedOf(rows[0]) : 2400000000;
 
     var tbody = el('tbody', {},
       rows.map(function (r, idx) {
@@ -486,6 +590,7 @@
         var isPinned = !!state.pinned[r.slug];
         var capital = capitalFor(r);
         var holdDays = holdDaysFor(r);
+        var barPct = Math.min(100, Math.max(4, Math.round((dynamicImplied / (maxImplied || 1)) * 100)));
 
         return el('tr', {
           class: 'table-row' + (state.selected && state.selected.slug === r.slug ? ' row-selected' : '') + (isPinned ? ' row-pinned' : ''),
@@ -522,7 +627,10 @@
             : el('td', { class: 'text-right font-mono text-muted' }, holdDays + ' days'),
           isLive
             ? el('td', { class: 'text-right font-mono text-emerald font-bold' }, (r.mcap_usd && r.tvl_usd ? (r.mcap_usd / r.tvl_usd).toFixed(2) + 'x' : 'n/a'))
-            : el('td', { class: 'text-right font-mono font-bold text-accent text-lg' }, fmtUsd(dynamicImplied)),
+            : el('td', { class: 'text-right implied-cell' },
+                el('div', { class: 'implied-bar-bg', style: 'width: ' + barPct + '%' }),
+                el('span', { class: 'implied-val-text text-lg' }, fmtUsd(dynamicImplied))
+              ),
           el('td', { class: 'text-center' },
             isLive
               ? el('span', { class: 'badge-live font-mono text-xs', text: (r.residual_pct !== undefined ? (r.residual_pct > 0 ? '+' : '') + r.residual_pct + '%' : 'calibrated') })
@@ -605,7 +713,7 @@
                 el('div', { class: 'metric-sub' }, 'Tiered by Protocol TVL Depth')
               ),
               el('div', { class: 'metric-box' },
-                el('div', { class: 'metric-label' }, 'HOLDING EPOCH'),
+                el('div', { class: 'metric-label' }, 'HOLDING PERIOD'),
                 el('div', { class: 'metric-val text-white' }, holdDays + ' Days'),
                 el('div', { class: 'metric-sub' }, 'Snapshot Retention Period')
               )
@@ -631,13 +739,19 @@
           ) : null,
 
           state.detailTab === 'strategy' ? el('div', {},
-            el('div', { class: 'section-title' }, 'Actionable 6-Step Costed Farm Strategy'),
+            el('div', { class: 'section-title' }, 'Actionable 6-Step Category Farm Strategy'),
             el('div', { class: 'farm-plan-list' },
-              (r.farm_steps || []).map(function (step, sIdx) {
+              farmSteps(r).map(function (step) {
                 return el('div', { class: 'farm-step-card' },
-                  el('div', { class: 'step-num' }, String(sIdx + 1)),
+                  el('div', { class: 'step-num' }, String(step.step)),
                   el('div', { class: 'step-content' },
-                    el('div', { class: 'step-text' }, step)
+                    el('div', { class: 'step-title' }, step.title),
+                    el('div', { class: 'step-text' }, step.action),
+                    el('div', { class: 'step-meta' },
+                      el('span', { class: 'text-emerald font-bold' }, 'Cost: ' + step.cost),
+                      el('span', { class: 'text-cyan' }, 'Time: ' + step.time)
+                    ),
+                    el('div', { class: 'step-safety' }, 'Safety Note: ' + step.safety)
                   )
                 );
               })

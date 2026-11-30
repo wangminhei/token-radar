@@ -11,6 +11,7 @@
   --text-white: #ffffff;
   --accent-cyan: #38bdf8;
   --accent-emerald: #34d399;
+  --accent-mint: #34d399;
   --accent-rose: #f87171;
   --accent-amber: #fbbf24;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -603,6 +604,54 @@ body {
   color: var(--text-main);
 }
 
+.step-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-white);
+  margin-bottom: 4px;
+}
+
+.step-meta {
+  display: flex;
+  gap: 16px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  margin-top: 6px;
+}
+
+.step-safety {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-top: 4px;
+}
+
+/* Implied Value Visual Bars */
+.implied-cell {
+  position: relative;
+  min-width: 140px;
+}
+
+.implied-val-text {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--accent-cyan);
+}
+
+.implied-bar-bg {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 20px;
+  background: rgba(56, 189, 248, 0.15);
+  border-radius: 4px;
+  z-index: 1;
+  pointer-events: none;
+}
+
 .code-audit-card {
   background: #090c12;
   border: 1px solid var(--border-subtle);
@@ -794,7 +843,6 @@ body {
 .seg-watchlist { background: var(--accent-cyan); }
 .seg-early { background: var(--accent-mint); }
 .seg-live { background: var(--accent-amber); }
-.seg-other { background: #26334d; }
 
 .meter-legend {
   display: flex;
@@ -818,7 +866,6 @@ body {
 .dot-watchlist { background: var(--accent-cyan); }
 .dot-early { background: var(--accent-mint); }
 .dot-live { background: var(--accent-amber); }
-.dot-other { background: #26334d; }
 
 /* Top Signals Ladder */
 .signals-ladder-card {
